@@ -6,9 +6,7 @@ import {
   PUBLIC_NAME,
   REGISTERED_NAME,
   isLocale,
-  languageNames,
   nav,
-  storeLocale,
 } from '../site.js'
 import { NOTICES, SCHOOL_INFO } from '../fakeData.js'
 
@@ -103,13 +101,6 @@ export function Shell({ children }) {
     return () => document.removeEventListener('keydown', onKey)
   }, [menuOpen])
 
-  function switchLanguage(code) {
-    storeLocale(code)
-    const parts = location.pathname.split('/')
-    parts[1] = code
-    navigate(`${parts.join('/')}${location.search}`)
-  }
-
   function onSearch(event) {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
@@ -123,24 +114,6 @@ export function Shell({ children }) {
       <a className="skip" href="#content">
         Skip to content
       </a>
-      <header className="topbar">
-        <div className="topbar-row">
-          <p>Official school website</p>
-          <div className="lang-switcher" aria-label="Language">
-            {languageNames.map((language) => (
-              <button
-                key={language.code}
-                type="button"
-                lang={language.code === 'si' ? 'si' : language.code === 'ta' ? 'ta' : 'en'}
-                aria-current={language.code === locale ? 'true' : undefined}
-                onClick={() => switchLanguage(language.code)}
-              >
-                {language.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      </header>
       <div className={stuck ? 'nav stuck' : 'nav'}>
         <div className="nav-inner">
           <Link className="brand" to={`/${locale}`}>
@@ -285,19 +258,6 @@ export function Shell({ children }) {
           </div>
           <div className="footer-bottom">
             <p>&copy; {new Date().getFullYear()} {PUBLIC_NAME}. All rights reserved.</p>
-            <div className="lang-switcher" aria-label="Language">
-              {languageNames.map((language) => (
-                <button
-                  key={language.code}
-                  type="button"
-                  lang={language.code === 'si' ? 'si' : language.code === 'ta' ? 'ta' : 'en'}
-                  aria-current={language.code === locale ? 'true' : undefined}
-                  onClick={() => switchLanguage(language.code)}
-                >
-                  {language.label}
-                </button>
-              ))}
-            </div>
           </div>
         </div>
       </footer>
