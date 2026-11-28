@@ -139,9 +139,9 @@ function AdminFrame({ children, profile, signedIn }) {
       </a>
       <header className="admin-bar">
         <div className="admin-bar-inner">
-          <p>Staff</p>
-          <p>{PUBLIC_NAME}</p>
-          {profile ? <p>{roleLabel(profile.role)}</p> : null}
+          <p className="admin-bar-brand">{PUBLIC_NAME}</p>
+          <p>Staff Portal</p>
+          {profile ? <p className="admin-bar-role">{roleLabel(profile.role)}</p> : null}
         </div>
       </header>
       {signedIn && profile ? <AdminNav role={profile.role} enrollOnly={!staff.factor} /> : null}
@@ -173,6 +173,7 @@ function AdminNav({ role, enrollOnly }) {
           {label}
         </NavLink>
       ))}
+      <span className="nav-spacer" />
       <Link to="/en">School site</Link>
       <button type="button" className="text-button" onClick={() => staff.signOut()}>
         Sign out
