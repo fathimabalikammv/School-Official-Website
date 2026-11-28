@@ -159,6 +159,7 @@ function AdminNav({ role, enrollOnly }) {
     : [
         ['/admin', 'Overview'],
         ...SECTIONS.map((section) => [`/admin/${section.path}`, section.title]),
+        ['/admin/facts', 'Highlights'],
         ['/admin/inquiries', 'Inquiries'],
         ['/admin/audit', 'History'],
         ['/admin/account', 'Account'],
@@ -328,6 +329,12 @@ export function AdminHome() {
             </Link>
           </li>
         ))}
+        <li>
+          <Link className="row-link" to="/admin/facts">
+            <strong>Highlights</strong>
+            <span className="meta">The numbers on the homepage. Each language has its own label.</span>
+          </Link>
+        </li>
         <li>
           <Link className="row-link" to="/admin/inquiries">
             <strong>Inquiries</strong>
@@ -731,6 +738,99 @@ export function RolesPage() {
           </li>
         ))}
       </ul>
+    </div>
+  )
+}
+
+export function FactsPage() {
+  const [rows, setRows] = useState(null)
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+  const [language, setLanguage] = useState('en')
+
+  useEffect(() => {
+    getSupabase()
+      .from('facts')
+      .select('id, value_text, sort_order, fact_translations(locale, label)')
+      .order('sort_order')
+      .then(({ data, error: loadError }) => {
+        setRows(loadError ? [] : data || [])
+        if (loadError) setError('The highlights could not be loaded.')
+      })
+  }, [])
+
+  async function onSave(event, row) {
+    event.preventDefault()
+    setMessage('')
+    setError('')
+    const form = new FormData(event.currentTarget)
+    const db = getSupabase()
+    const updated = await db.from('facts').update({ value_text: String(form.get('value') || '').trim(), status: 'published' }).eq('id', row.id)
+    if (updated.error) {
+      setError('The highlight was not saved.')
+      return
+    }
+    for (const locale of ['en', 'si', 'ta']) {
+      const saved = await db.from('fact_translations').upsert({
+        fact_id: row.id,
+        locale,
+        label: String(form.get(locale) || '').trim(),
+      })
+      if (saved.error) {
+        setError('A language label was not saved.')
+        return
+      }
+    }
+    setMessage('Saved.')
+  }
+
+  function label(row, locale) {
+    return (row.fact_translations || []).find((item) => item.locale === locale)?.label || ''
+  }
+
+  return (
+    <div>
+      <h1>Highlights</h1>
+      <p className="measure">These numbers appear on the homepage. English is open first. Leave Sinhala or Tamil blank until that wording is ready.</p>
+      <div className="lang-tabs" role="tablist" aria-label="Language">
+        {[
+          ['en', 'English'],
+          ['si', 'Sinhala'],
+          ['ta', 'Tamil'],
+        ].map(([code, name]) => (
+          <button key={code} type="button" role="tab" aria-selected={language === code} onClick={() => setLanguage(code)}>
+            {name}
+          </button>
+        ))}
+      </div>
+      {error ? <p className="field-error">{error}</p> : null}
+      {message ? <p role="status">{message}</p> : null}
+      {rows === null ? <p>Loading.</p> : null}
+      {(rows || []).map((row) => (
+        <form className="notice-form" key={row.id} onSubmit={(event) => onSave(event, row)}>
+          <div className="field-grid">
+            <label>
+              Number
+              <input name="value" defaultValue={row.value_text} />
+            </label>
+          </div>
+          <label hidden={language !== 'en'}>
+            English label
+            <input name="en" defaultValue={label(row, 'en')} />
+          </label>
+          <label hidden={language !== 'si'} lang="si">
+            Sinhala label
+            <input name="si" lang="si" defaultValue={label(row, 'si')} />
+          </label>
+          <label hidden={language !== 'ta'} lang="ta">
+            Tamil label
+            <input name="ta" lang="ta" defaultValue={label(row, 'ta')} />
+          </label>
+          <button className="button-primary" type="submit">
+            Save highlight
+          </button>
+        </form>
+      ))}
     </div>
   )
 }

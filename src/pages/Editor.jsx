@@ -292,6 +292,7 @@ export function ContentEditor() {
   const [notice, setNotice] = useState('')
   const [loading, setLoading] = useState(!isNew)
   const [pending, setPending] = useState('')
+  const [language, setLanguage] = useState('en')
 
   useEffect(() => {
     if (!section || !id || !isLive()) return undefined
@@ -552,8 +553,7 @@ export function ContentEditor() {
     <div>
       <h1>{isNew ? newLabel(section.title) : english?.title || section.title}</h1>
       <p className="measure">
-        English, Sinhala, and Tamil are saved separately. Publishing one does not publish the others.
-        An empty box stays empty.
+        Edit one language at a time. English is open first. Publishing one language does not publish the others.
       </p>
       {(section.type === 'notice' || section.type === 'download') && (
         <p className="measure">
@@ -575,12 +575,13 @@ export function ContentEditor() {
           </button>
         </form>
       ) : null}
-      {section.type === 'gallery' && !loading ? (
+      {(section.type === 'gallery' || section.type === 'page') && !loading ? (
         <div className="lang-box">
           <h2>Pictures</h2>
           <p>
             JPEG, PNG, or WebP. Each picture is stored as WebP, with the long edge at most 2000 pixels,
-            and must be 5 MB or smaller after that. SVG files are not accepted.
+            and must be 5 MB or smaller after that. SVG files are not accepted. A picture uploaded
+            here is the picture shown on the public page. Remove it to show no picture.
           </p>
           <label htmlFor="album-pictures">
             Pictures
@@ -610,11 +611,33 @@ export function ContentEditor() {
           </ul>
         </div>
       ) : null}
-      {!loading
-        ? LOCALES.map((locale) => (
+      {!loading ? (
+        <>
+          <div className="lang-tabs" role="tablist" aria-label="Language">
+            {LOCALES.map((locale) => {
+              const row = translations.find((item) => item.locale === locale)
+              return (
+                <button
+                  key={locale}
+                  type="button"
+                  role="tab"
+                  id={`lang-tab-${locale}`}
+                  aria-selected={language === locale}
+                  aria-controls={`lang-panel-${locale}`}
+                  lang={locale === 'en' ? undefined : locale}
+                  onClick={() => setLanguage(locale)}
+                >
+                  {languageLabel(locale)}
+                  <span>{statusLabel(row?.status)}</span>
+                </button>
+              )
+            })}
+          </div>
+          {LOCALES.map((locale) => (
             <LanguageBox
               key={`${locale}-${translations.find((row) => row.locale === locale)?.id || 'new'}-${assets.length}`}
               locale={locale}
+              hidden={language !== locale}
               type={section.type}
               itemId={id}
               translation={translations.find((row) => row.locale === locale) || null}
@@ -627,8 +650,9 @@ export function ContentEditor() {
               onStatus={onStatus}
               onRemove={onRemoveAsset}
             />
-          ))
-        : null}
+          ))}
+        </>
+      ) : null}
       <p>
         <Link to={`/admin/${section.path}`}>{section.title}</Link>
       </p>
@@ -708,19 +732,21 @@ function SharedFields({ type, shared, onChange }) {
         </label>
       )}
       {type === 'notice' ? (
-        <>
-          <label>
-            Notice number
-            <input value={shared.notice_number} onChange={(event) => set('notice_number', event.target.value)} />
-          </label>
+        <label>
+          Notice number
+          <input value={shared.notice_number} onChange={(event) => set('notice_number', event.target.value)} />
+        </label>
+      ) : null}
+      {type === 'notice' ? (
+        <div className="field-grid">
           <label>
             Expiry
             <input type="datetime-local" value={shared.expires_at} onChange={(event) => set('expires_at', event.target.value)} />
           </label>
-        </>
+        </div>
       ) : null}
       {type === 'event' ? (
-        <>
+        <div className="field-grid">
           <label>
             Start
             <input type="datetime-local" value={shared.starts_at} onChange={(event) => set('starts_at', event.target.value)} />
@@ -729,13 +755,15 @@ function SharedFields({ type, shared, onChange }) {
             End
             <input type="datetime-local" value={shared.ends_at} onChange={(event) => set('ends_at', event.target.value)} />
           </label>
-        </>
+        </div>
       ) : null}
       {type === 'gallery' ? (
-        <label>
-          Album date
-          <input type="date" value={shared.album_date} onChange={(event) => set('album_date', event.target.value)} />
-        </label>
+        <div className="field-grid">
+          <label>
+            Album date
+            <input type="date" value={shared.album_date} onChange={(event) => set('album_date', event.target.value)} />
+          </label>
+        </div>
       ) : null}
     </div>
   )
@@ -743,6 +771,7 @@ function SharedFields({ type, shared, onChange }) {
 
 function LanguageBox({
   locale,
+  hidden,
   type,
   itemId,
   translation,
@@ -776,9 +805,16 @@ function LanguageBox({
   }
 
   return (
-    <section className="lang-box" lang={locale === 'en' ? undefined : locale}>
+    <section
+      className="lang-box"
+      lang={locale === 'en' ? undefined : locale}
+      hidden={hidden}
+      role="tabpanel"
+      id={`lang-panel-${locale}`}
+      aria-labelledby={`lang-tab-${locale}`}
+    >
       <h2>
-        {languageLabel(locale)} <StatusWord status={translation?.status} />
+        <StatusWord status={translation?.status} />
       </h2>
       <label>
         Title
@@ -808,12 +844,10 @@ function LanguageBox({
           <input value={venue} onChange={(event) => setVenue(event.target.value)} />
         </label>
       ) : null}
-      {type === 'notice' || type === 'download' ? (
-        <label>
-          Approval note
-          <textarea value={approval} onChange={(event) => setApproval(event.target.value)} />
-        </label>
-      ) : null}
+      <label>
+        Approval note
+        <textarea value={approval} onChange={(event) => setApproval(event.target.value)} />
+      </label>
       {type === 'notice' || type === 'download' || type === 'news' || type === 'event' ? (
         <label>
           {type === 'notice' || type === 'download'

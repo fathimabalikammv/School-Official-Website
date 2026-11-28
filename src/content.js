@@ -14,13 +14,26 @@ export const SECTIONS = [
 export const PAGE_SLOTS = [
   { slug: 'about', path: 'about', title: 'School profile' },
   { slug: 'history', path: 'about/history', title: 'History' },
+  { slug: 'founders', path: 'about/founders', title: 'Founders' },
+  { slug: 'past-principals', path: 'about/past-principals', title: 'Past principals' },
   { slug: 'vision', path: 'about/vision', title: 'Vision and mission' },
-  { slug: 'principal', path: 'about/principal', title: "Principal's message" },
+  { slug: 'principal', path: 'about/principal', title: 'Principal' },
+  { slug: 'deputy', path: 'about/deputy', title: 'Deputy principal' },
   { slug: 'identity', path: 'about/identity', title: 'School identity' },
+  { slug: 'song', path: 'about/song', title: 'School song' },
+  { slug: 'uniform', path: 'about/uniform', title: 'Uniform' },
+  { slug: 'houses', path: 'about/houses', title: 'Houses' },
+  { slug: 'map', path: 'about/map', title: 'School map' },
+  { slug: 'rules', path: 'about/rules', title: 'Rules and regulations' },
   { slug: 'academics', path: 'academics', title: 'Academics' },
+  { slug: 'primary', path: 'academics/primary', title: 'Primary' },
+  { slug: 'secondary', path: 'academics/secondary', title: 'Secondary' },
   { slug: 'grades', path: 'academics/grades', title: 'Grades and subjects' },
   { slug: 'mediums', path: 'academics/mediums', title: 'Language mediums' },
   { slug: 'examinations', path: 'academics/examinations', title: 'Examination information' },
+  { slug: 'scholarship', path: 'academics/scholarship', title: 'Scholarship records' },
+  { slug: 'ordinary-level', path: 'academics/ordinary-level', title: 'Ordinary Level records' },
+  { slug: 'advanced-level', path: 'academics/advanced-level', title: 'Advanced Level records' },
   { slug: 'resources', path: 'academics/resources', title: 'Learning resources' },
   { slug: 'student-life', path: 'student-life', title: 'Student life' },
   { slug: 'sports', path: 'student-life/sports', title: 'Sports' },
@@ -155,16 +168,45 @@ export async function publishedPage(locale, slug) {
       .eq('status', 'published')
       .maybeSingle()
     if (error) return { live: true, error: true }
-    return { live: true, row: data }
+    if (!data) return { live: true, row: null, assets: [] }
+    const assets = await publicAssets(db, data.item_id, data.id, locale)
+    return { live: true, row: data, assets }
   } finally {
     endSlow()
   }
 }
 
+async function coverMap(db, itemIds) {
+  const ids = [...new Set(itemIds.filter(Boolean))]
+  if (!ids.length) return new Map()
+  const { data, error } = await db
+    .from('assets')
+    .select('id, item_id, storage_path, mime_type, alt_text, sort_order')
+    .in('item_id', ids)
+    .eq('public_read', true)
+    .order('sort_order')
+  if (error || !data?.length) return new Map()
+  const first = new Map()
+  for (const asset of data) {
+    if (asset.mime_type === 'application/pdf' || first.has(asset.item_id)) continue
+    const { data: signed } = await db.storage.from('school-media').createSignedUrl(asset.storage_path, 1800)
+    if (signed?.signedUrl) first.set(asset.item_id, { url: signed.signedUrl, alt: asset.alt_text || '' })
+  }
+  return first
+}
+
 export async function publishedList(locale, kind) {
   beginSlow()
   try {
-    return await loadList(locale, kind)
+    const result = await loadList(locale, kind)
+    if (!result.rows?.length) return result
+    const db = await database()
+    if (!db) return result
+    const covers = await coverMap(db, result.rows.map((row) => row.item_id))
+    return {
+      ...result,
+      rows: result.rows.map((row) => ({ ...row, cover: covers.get(row.item_id) || null })),
+    }
   } finally {
     endSlow()
   }
@@ -273,23 +315,72 @@ async function publicAssets(db, itemId, translationId, locale) {
   return withUrls
 }
 
+async function publishedFacts(locale) {
+  const db = await database()
+  if (!db) return []
+  const { data, error } = await db
+    .from('facts')
+    .select('id, value_text, sort_order, fact_translations(label, locale)')
+    .eq('status', 'published')
+    .order('sort_order')
+  if (error || !data) return []
+  return data
+    .map((row) => {
+      const label = (row.fact_translations || []).find((item) => item.locale === locale)?.label
+      return label ? { id: row.id, value: row.value_text, label } : null
+    })
+    .filter(Boolean)
+}
+
+function withAssets(result) {
+  if (!result?.row) return null
+  return { ...result.row, assets: result.assets || [] }
+}
+
 export async function homeContent(locale) {
   const db = await database()
   if (!db) return { live: false }
-  const [notices, news, events, about, community] = await Promise.all([
+  const [notices, news, events, gallery, downloads, about, community, vision, principal, identity, achievements, academics, studentLife, oga, contact, facts] = await Promise.all([
     publishedList(locale, 'notices'),
     publishedList(locale, 'news'),
     publishedList(locale, 'events'),
+    publishedList(locale, 'gallery'),
+    publishedList(locale, 'downloads'),
     publishedPage(locale, 'about'),
     publishedPage(locale, 'community'),
+    publishedPage(locale, 'vision'),
+    publishedPage(locale, 'principal'),
+    publishedPage(locale, 'identity'),
+    publishedPage(locale, 'achievements'),
+    publishedPage(locale, 'academics'),
+    publishedPage(locale, 'student-life'),
+    publishedPage(locale, 'oga'),
+    publishedPage(locale, 'contact'),
+    publishedFacts(locale),
   ])
   return {
     live: true,
-    notices: notices.rows?.slice(0, 5) || [],
-    news: news.rows?.slice(0, 3) || [],
-    events: events.rows?.slice(0, 3) || [],
-    about: about.row || null,
-    community: community.row || null,
+    notices: notices.rows?.slice(0, 4) || [],
+    news: (news.rows || [])
+      .filter((row) => {
+        const published = new Date(row.published_at).getTime()
+        return published && published >= Date.now() - 365 * 24 * 60 * 60 * 1000
+      })
+      .slice(0, 3),
+    events: events.rows?.slice(0, 4) || [],
+    gallery: gallery.rows?.slice(0, 4) || [],
+    downloads: downloads.rows?.slice(0, 4) || [],
+    about: withAssets(about),
+    community: withAssets(community),
+    vision: withAssets(vision),
+    principal: withAssets(principal),
+    identity: withAssets(identity),
+    achievements: withAssets(achievements),
+    academics: withAssets(academics),
+    studentLife: withAssets(studentLife),
+    oga: withAssets(oga),
+    contact: withAssets(contact),
+    facts,
     error: Boolean(notices.error || news.error || events.error),
   }
 }

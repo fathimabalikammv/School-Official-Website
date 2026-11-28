@@ -6,36 +6,30 @@ import {
   CollectionPage,
   ContactPage,
   ItemPage,
-  MissingLanguage,
   NotFoundPage,
   SearchPage,
   SitemapPage,
   TextPage,
 } from './pages/Pages.jsx'
-import { isLive } from './env.js'
-import { isLocale, readLocale } from './site.js'
+import { isLocale } from './site.js'
 
 const AdminRoot = lazy(() => import('./admin/Root.jsx'))
 
 function LocaleRedirect() {
   const location = useLocation()
-  const locale = readLocale()
   const path = location.pathname === '/' ? '' : location.pathname
-  return <Navigate to={`/${locale}${path}${location.search}`} replace />
+  return <Navigate to={`/en${path}${location.search}`} replace />
 }
 
 function LocaleGate() {
   const location = useLocation()
   const locale = location.pathname.split('/')[1]
-  if (!isLocale(locale)) {
-    return <Navigate to={`/${readLocale()}${location.pathname}${location.search}`} replace />
+  if (locale === 'si' || locale === 'ta') {
+    const rest = location.pathname.replace(/^\/(si|ta)/, '')
+    return <Navigate to={`/en${rest}${location.search}`} replace />
   }
-  if (locale !== 'en' && !isLive()) {
-    return (
-      <Shell>
-        <MissingLanguage />
-      </Shell>
-    )
+  if (!isLocale(locale)) {
+    return <Navigate to={`/en${location.pathname}${location.search}`} replace />
   }
   return (
     <Shell>

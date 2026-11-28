@@ -2,13 +2,14 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { PageMetaContext, applyMeta, metaForPath } from '../meta.js'
 import { playMotion } from '../motion.js'
+import { publishedPage } from '../content.js'
+import { isLive } from '../env.js'
+import { contactLines } from '../present.js'
 import {
   PUBLIC_NAME,
   REGISTERED_NAME,
   isLocale,
-  languageNames,
   nav,
-  storeLocale,
 } from '../site.js'
 
 function href(locale, to) {
@@ -25,8 +26,8 @@ export function Shell({ children }) {
   const [openMenu, setOpenMenu] = useState('')
   const [stuck, setStuck] = useState(false)
   const [pageMeta, setPageMeta] = useState(null)
+  const [contact, setContact] = useState(null)
   const panelRef = useRef(null)
-  const searchRef = useRef(null)
   const searchField = useId()
 
   useEffect(() => {
@@ -71,6 +72,24 @@ export function Shell({ children }) {
   }, [location.pathname, location.search])
 
   useEffect(() => {
+    if (!isLive()) {
+      setContact(null)
+      return undefined
+    }
+    let ignore = false
+    publishedPage(locale, 'contact')
+      .then((result) => {
+        if (!ignore) setContact(contactLines(result.row?.body))
+      })
+      .catch(() => {
+        if (!ignore) setContact(null)
+      })
+    return () => {
+      ignore = true
+    }
+  }, [locale])
+
+  useEffect(() => {
     if (!menuOpen) return undefined
     const panel = panelRef.current
     const focusable = panel?.querySelectorAll('a, button')
@@ -95,13 +114,6 @@ export function Shell({ children }) {
     return () => document.removeEventListener('keydown', onKey)
   }, [menuOpen])
 
-  function switchLanguage(code) {
-    storeLocale(code)
-    const parts = location.pathname.split('/')
-    parts[1] = code
-    navigate(`${parts.join('/')}${location.search}`)
-  }
-
   function onSearch(event) {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
@@ -114,26 +126,7 @@ export function Shell({ children }) {
       <a className="skip" href="#content">
         Skip to content
       </a>
-      <header className="topbar">
-        <div className="topbar-row">
-          <p>Official school website</p>
-          <ul className="languages" aria-label="Language">
-            {languageNames.map((language) => (
-              <li key={language.code}>
-                <button
-                  type="button"
-                  lang={language.code === 'si' ? 'si' : language.code === 'ta' ? 'ta' : 'en'}
-                  aria-current={language.code === locale ? 'true' : undefined}
-                  onClick={() => switchLanguage(language.code)}
-                >
-                  {language.label}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </header>
-      <div className={stuck ? 'nav stuck' : 'nav'}>
+      <header className={stuck ? 'nav stuck' : 'nav'}>
         <div className="nav-inner">
           <Link className="brand" to={`/${locale}`}>
             {PUBLIC_NAME}
@@ -238,34 +231,32 @@ export function Shell({ children }) {
             </form>
           </div>
         ) : null}
-      </div>
+      </header>
       <main id="content">
         <div className="load-rule" aria-hidden="true" />
         {children}
       </main>
       <footer className="footer">
         <div className="footer-inner">
-          <p>{REGISTERED_NAME}</p>
-          <p>{PUBLIC_NAME}</p>
-          <nav aria-label="Footer">
-            <Link to={`/${locale}/privacy`}>Privacy</Link>
-            <Link to={`/${locale}/sitemap`}>Sitemap</Link>
-            <Link to="/admin">Staff</Link>
-          </nav>
-          <ul className="languages" aria-label="Language">
-            {languageNames.map((language) => (
-              <li key={language.code}>
-                <button
-                  type="button"
-                  lang={language.code === 'si' ? 'si' : language.code === 'ta' ? 'ta' : 'en'}
-                  aria-current={language.code === locale ? 'true' : undefined}
-                  onClick={() => switchLanguage(language.code)}
-                >
-                  {language.label}
-                </button>
-              </li>
-            ))}
-          </ul>
+          <div className="footer-top">
+            <div className="footer-brand">
+              <p className="footer-name">{REGISTERED_NAME}</p>
+              <p>{PUBLIC_NAME}</p>
+              {contact?.address ? <p className="footer-contact">{contact.address}</p> : null}
+              {contact?.phone || contact?.email ? (
+                <p className="footer-contact">{[contact.phone, contact.email].filter(Boolean).join(' · ')}</p>
+              ) : null}
+              <nav className="footer-links" aria-label="Footer">
+                <Link to={`/${locale}/privacy`}>Privacy</Link>
+                <Link to={`/${locale}/sitemap`}>Sitemap</Link>
+                <Link to={`/${locale}/contact`}>Contact</Link>
+                <Link to="/admin">Staff</Link>
+              </nav>
+            </div>
+          </div>
+          <div className="footer-bottom">
+            <p>© {new Date().getFullYear()} {PUBLIC_NAME}</p>
+          </div>
         </div>
       </footer>
     </PageMetaContext.Provider>

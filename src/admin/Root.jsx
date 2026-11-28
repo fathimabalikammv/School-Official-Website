@@ -5,6 +5,7 @@ import {
   AdminHome,
   AdminMissing,
   AuditPage,
+  FactsPage,
   InquiriesPage,
   RolesPage,
 } from '../pages/Admin.jsx'
@@ -17,6 +18,7 @@ export default function AdminRoot() {
       <Routes>
         <Route element={<AdminApp />}>
           <Route index element={<AdminHome />} />
+          <Route path="facts" element={<FactsPage />} />
           <Route path="inquiries" element={<InquiriesPage />} />
           <Route path="audit" element={<AuditPage />} />
           <Route path="account" element={<AccountPage />} />

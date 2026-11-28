@@ -1,10 +1,73 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { SectionHeading } from '../components/Shell.jsx'
+import { pagePhotos } from '../photos.js'
+import { contentBlocks, formatDate, paragraphs } from '../present.js'
 import { formatBytes, languageLabel, publicHref, publishedItem, publishedList, publishedPage, searchContent, sendInquiry, slotByPublicPath } from '../content.js'
 import { usePageMeta } from '../meta.js'
 import { isLive } from '../env.js'
 import { PENDING, collections, pageByPath, textPages } from '../site.js'
+
+function PageHeading({ eyebrow, title, lang }) {
+  return (
+    <header className="wrap band page-heading">
+      {eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}
+      <h1 className="page-title" lang={lang}>
+        {title}
+      </h1>
+      <hr className="gold-rule" aria-hidden="true" />
+    </header>
+  )
+}
+
+function Line({ line }) {
+  const link = line.match(/^(.*?)\s+—\s+(https?:\/\/\S+)$/)
+  if (!link) return line
+  return (
+    <a href={link[2]} rel="noopener noreferrer">
+      {link[1]}
+    </a>
+  )
+}
+
+function ArticleBody({ body }) {
+  return contentBlocks(body).map((block, index) => {
+    if (block.type === 'table') {
+      const [head, ...rest] = block.rows
+      return (
+        <div className="table-scroll" key={`table-${index}`}>
+          <table className="record-table">
+            {head ? (
+              <thead>
+                <tr>
+                  {head.map((cell, cellIndex) => (
+                    <th key={cellIndex} scope="col">
+                      {cell}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+            ) : null}
+            <tbody>
+              {rest.map((row, rowIndex) => (
+                <tr key={rowIndex}>
+                  {row.map((cell, cellIndex) => (
+                    <td key={cellIndex}>{cell}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )
+    }
+    return block.lines.map((line, lineIndex) => (
+      <p key={`line-${index}-${lineIndex}`}>
+        <Line line={line} />
+      </p>
+    ))
+  })
+}
 
 export function TextPage() {
   const { locale } = useParams()
@@ -62,14 +125,11 @@ export function TextPage() {
         <h1 className="page-title">{resolved.title}</h1>
         <hr className="gold-rule" aria-hidden="true" />
         <p className="pending">{PENDING}</p>
-        <p className="sample-note">
-          This heading is a menu label. The school has not supplied the text for this page.
-        </p>
       </article>
     )
   }
 
-  if (!result || result.error) {
+  if (result.error) {
     return (
       <div className="wrap band measure">
         <h1 className="page-title">{resolved.title}</h1>
@@ -78,7 +138,8 @@ export function TextPage() {
     )
   }
 
-  if (!result.row) {
+  const page = result.row
+  if (!page) {
     if (locale !== 'en') return <MissingLanguage />
     return (
       <article className="wrap band measure">
@@ -88,14 +149,138 @@ export function TextPage() {
     )
   }
 
+  const stored = (result.assets || []).filter((asset) => asset.mime_type !== 'application/pdf' && asset.url)
+  const pictures = stored.length ? stored : pagePhotos(slot?.slug)
+
   return (
-    <article className="wrap band measure" lang={locale}>
-      <p className="eyebrow">{resolved.group}</p>
-      <h1 className="page-title">{result.row.title}</h1>
-      <hr className="gold-rule" aria-hidden="true" />
-      {result.row.summary ? <p>{result.row.summary}</p> : null}
-      {result.row.body ? <p className="prose">{result.row.body}</p> : null}
-    </article>
+    <>
+      <PageHeading eyebrow={resolved.group} title={page.title} />
+      <article className="wrap band measure-wide" lang={slot?.slug === 'song' ? 'ta' : locale}>
+        {page.summary ? <p className="lead">{page.summary}</p> : null}
+        {pictures.map((asset) => (
+          <img className="article-hero-img" key={asset.url || asset.id} src={asset.url} alt={asset.alt || ''} />
+        ))}
+        <ArticleBody body={page.body} />
+      </article>
+    </>
+  )
+}
+
+function coverOf(row) {
+  return row.cover?.url ? row.cover : null
+}
+
+function CollectionList({ kind, locale, type, rows }) {
+  if (kind === 'gallery') {
+    return (
+      <div className="gallery-albums-grid">
+        {rows.map((row) => (
+          <Link className="gallery-tile-lg" key={row.id} to={publicHref(locale, type, row.slug) || `/${locale}`}>
+            {coverOf(row)?.url ? <img src={coverOf(row).url} alt="" loading="lazy" /> : null}
+            <div className="gallery-overlay-lg">
+              <strong>{row.title}</strong>
+              <span className="meta">{row.summary || formatDate(row.content_items?.album_date)}</span>
+            </div>
+          </Link>
+        ))}
+      </div>
+    )
+  }
+  if (kind === 'events' || kind === 'past') {
+    return (
+      <div className="events-grid">
+        {rows.map((row) => (
+          <Link className="event-card" key={row.id} to={publicHref(locale, type, row.slug) || `/${locale}`}>
+            {coverOf(row)?.url ? (
+              <div className="event-card-img">
+                <img src={coverOf(row).url} alt="" loading="lazy" />
+              </div>
+            ) : null}
+            <div className="event-card-body">
+              <strong>{row.title}</strong>
+              <span className="meta">{formatDate(row.content_items?.starts_at)}</span>
+              {row.venue ? <span className="meta">{row.venue}</span> : null}
+              {row.summary ? <p className="event-desc">{row.summary}</p> : null}
+            </div>
+          </Link>
+        ))}
+      </div>
+    )
+  }
+  if (kind === 'calendar') {
+    return (
+      <div className="calendar-list">
+        {rows.map((row) => {
+          const date = new Date(row.content_items?.starts_at)
+          return (
+            <Link className="calendar-row" key={row.id} to={publicHref(locale, type, row.slug) || `/${locale}`}>
+              <div className="calendar-date">
+                <span className="calendar-day">{Number.isNaN(date.getTime()) ? '' : date.getDate()}</span>
+                <span className="calendar-month">{Number.isNaN(date.getTime()) ? '' : new Intl.DateTimeFormat('en-GB', { month: 'short' }).format(date)}</span>
+              </div>
+              <div className="calendar-info">
+                <strong>{row.title}</strong>
+                <span className="meta">{[row.venue, formatDate(row.content_items?.starts_at)].filter(Boolean).join(' · ')}</span>
+              </div>
+            </Link>
+          )
+        })}
+      </div>
+    )
+  }
+  if (kind === 'downloads') {
+    return rows.map((row) => (
+      <Link className="download-row" key={row.id} to={publicHref(locale, type, row.slug) || `/${locale}`}>
+        <div className="download-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <path d="M14 2v6h6" />
+            <path d="M12 18v-6" />
+            <path d="M9 15l3 3 3-3" />
+          </svg>
+        </div>
+        <div className="download-info">
+          <strong>{row.title}</strong>
+          <span className="meta">{[formatDate(row.published_at), row.summary].filter(Boolean).join(' · ')}</span>
+        </div>
+      </Link>
+    ))
+  }
+  if (kind === 'notices' || kind === 'archive') {
+    return (
+      <div className="notices-list">
+        {rows.map((row) => (
+          <Link className="notice-card" key={row.id} to={publicHref(locale, type, row.slug) || `/${locale}`}>
+            <div className="notice-card-header">
+              {row.notice_number ? <span className="notice-num">{row.notice_number}</span> : null}
+            </div>
+            <strong>{row.title}</strong>
+            {row.summary ? <p>{row.summary}</p> : null}
+            <div className="notice-card-footer">
+              <span className="meta">{formatDate(row.published_at)}</span>
+            </div>
+          </Link>
+        ))}
+      </div>
+    )
+  }
+  return (
+    <div className="news-list">
+      {rows.map((row) => (
+        <Link className="news-card-lg" key={row.id} to={publicHref(locale, type, row.slug) || `/${locale}`}>
+          {coverOf(row)?.url ? (
+            <div className="news-card-lg-img">
+              <img src={coverOf(row).url} alt="" loading="lazy" />
+            </div>
+          ) : null}
+          <div className="news-card-lg-body">
+            <strong>{row.title}</strong>
+            {row.summary ? <p>{row.summary}</p> : null}
+            <span className="meta">{formatDate(row.published_at)}</span>
+          </div>
+        </Link>
+      ))}
+    </div>
   )
 }
 
@@ -151,7 +336,8 @@ export function CollectionPage({ kind }) {
     )
   }
 
-  if (!result.rows?.length) {
+  const rows = result.rows || []
+  if (!rows.length) {
     if (locale !== 'en') return <MissingLanguage />
     return (
       <section className="wrap band">
@@ -166,18 +352,12 @@ export function CollectionPage({ kind }) {
   const type = { news: 'news', notices: 'notice', archive: 'notice', downloads: 'download', events: 'event', calendar: 'event', past: 'event', gallery: 'gallery' }[kind]
 
   return (
-    <section className="wrap band">
-      <SectionHeading title={info.title} />
-      {result.rows.map((row) => {
-        const href = publicHref(locale, type, row.slug)
-        return (
-          <Link className="row-link" key={row.id} to={href || `/${locale}`}>
-            <strong>{row.title}</strong>
-            <span className="meta">{row.summary || languageLabel(locale)}</span>
-          </Link>
-        )
-      })}
-    </section>
+    <>
+      <PageHeading title={info.title} />
+      <section className={kind === 'gallery' || kind === 'events' || kind === 'past' ? 'wrap band' : 'wrap band measure-wide'}>
+        <CollectionList kind={kind} locale={locale} type={type} rows={rows} />
+      </section>
+    </>
   )
 }
 
@@ -239,36 +419,29 @@ export function ItemPage({ type, label }) {
   }
 
   const item = result.row.content_items
+  const pictures = (result.assets || []).filter((asset) => asset.mime_type !== 'application/pdf' && asset.url)
   return (
-    <article className="wrap band measure" lang={locale}>
-      <h1 className="page-title">{result.row.title}</h1>
-      {item?.notice_number ? <p>Notice {item.notice_number}</p> : null}
-      {result.row.venue ? <p>{result.row.venue}</p> : null}
-      {item?.starts_at ? <p>{new Date(item.starts_at).toLocaleString('en-GB')}</p> : null}
-      {result.row.summary ? <p>{result.row.summary}</p> : null}
-      {result.row.body ? <p className="prose">{result.row.body}</p> : null}
-      {(result.assets || []).map((asset) =>
-        asset.mime_type === 'application/pdf' ? (
-          <p key={asset.id}>
-            {asset.url ? <a href={asset.url}>{documentLabel(asset)}</a> : documentLabel(asset)}
-          </p>
-        ) : (
-          <figure key={asset.id} className={type === 'news' ? 'news-photo' : undefined}>
-            {asset.url ? (
-              <img
-                src={asset.url}
-                alt={asset.alt || ''}
-                width={asset.width || undefined}
-                height={asset.height || undefined}
-                loading="lazy"
-                decoding="async"
-              />
-            ) : null}
-            {asset.caption ? <figcaption>{asset.caption}</figcaption> : null}
-          </figure>
-        ),
-      )}
-    </article>
+    <>
+      <PageHeading title={result.row.title} />
+      <article className="wrap band measure-wide" lang={locale}>
+      {item?.notice_number ? <p className="meta">Notice {item.notice_number}</p> : null}
+      {result.row.venue ? <p className="meta">{result.row.venue}</p> : null}
+      {item?.starts_at ? <p className="meta article-date">{formatDate(item.starts_at)}</p> : result.row.published_at ? <p className="meta article-date">{formatDate(result.row.published_at)}</p> : null}
+      {pictures.length ? pictures.map((asset) => (
+        <figure key={asset.id}>
+          <img className="article-hero-img" src={asset.url} alt={asset.alt || ''} loading="lazy" decoding="async" />
+          {asset.caption ? <figcaption>{asset.caption}</figcaption> : null}
+        </figure>
+      )) : null}
+      {result.row.summary ? <p className="lead">{result.row.summary}</p> : null}
+      {paragraphs(result.row.body).map((para) => <p key={para.slice(0, 48)}>{para}</p>)}
+      {(result.assets || []).filter((asset) => asset.mime_type === 'application/pdf').map((asset) => (
+        <p key={asset.id}>
+          {asset.url ? <a href={asset.url}>{documentLabel(asset)}</a> : documentLabel(asset)}
+        </p>
+      ))}
+      </article>
+    </>
   )
 }
 
@@ -328,13 +501,14 @@ export function ContactPage() {
 
   if (live && locale !== 'en' && !page) return <MissingLanguage />
 
+  const contactBody = page?.body || ''
+
   return (
-    <article className="wrap band measure">
-      <p className="eyebrow">Visit</p>
-      <h1 className="page-title">{page?.title || 'Contact'}</h1>
-      <hr className="gold-rule" aria-hidden="true" />
-      {page?.body ? <p className="prose">{page.body}</p> : live ? <p>This page has not been published.</p> : <p className="pending">{PENDING}</p>}
-      {page?.body || live ? null : <p>The address, telephone, and email have not been approved for this site.</p>}
+    <>
+      <PageHeading eyebrow="Visit" title={page?.title || 'Contact'} />
+      <article className="wrap band measure">
+      {contactBody ? <p className="prose">{contactBody}</p> : live ? <p>This page has not been published.</p> : <p className="pending">{PENDING}</p>}
+      {page?.body || locale === 'en' ? null : <p>The address, telephone, and email have not been approved for this site.</p>}
       <form className="notice-form" onSubmit={onSubmit}>
         {live ? null : <p>This form is not connected yet. Nothing you type will be sent or stored.</p>}
         <label>
@@ -358,7 +532,8 @@ export function ContactPage() {
         </button>
         {sent ? <p role="status">{sent}</p> : null}
       </form>
-    </article>
+      </article>
+    </>
   )
 }
 
@@ -385,9 +560,10 @@ export function SearchPage() {
   const count = rows.length
 
   return (
-    <section className="wrap band">
-      <h1 className="page-title">Search</h1>
-      <p>{q ? `${count} result${count === 1 ? '' : 's'}` : 'Enter a word to search.'}</p>
+    <>
+      <PageHeading eyebrow="Find" title="Search" />
+      <section className="wrap band">
+      <p className="search-count">{q ? `${count} result${count === 1 ? '' : 's'}` : 'Enter a word to search.'}</p>
       {live
         ? rows.map((row) => {
             const href = publicHref(locale, row.type, row.slug)
@@ -407,16 +583,18 @@ export function SearchPage() {
               <span className="meta">Page · English</span>
             </Link>
           ))}
-    </section>
+      </section>
+    </>
   )
 }
 
 export function SitemapPage() {
   const { locale } = useParams()
   return (
-    <section className="wrap band">
-      <h1 className="page-title">Sitemap</h1>
-      <ul>
+    <>
+      <PageHeading eyebrow="Index" title="Sitemap" />
+      <section className="wrap band">
+      <ul className="sitemap-list">
         <li>
           <Link to={`/${locale}`}>Home</Link>
         </li>
@@ -456,7 +634,8 @@ export function SitemapPage() {
           <Link to={`/${locale}/search`}>Search</Link>
         </li>
       </ul>
-    </section>
+      </section>
+    </>
   )
 }
 
@@ -466,10 +645,9 @@ export function MissingLanguage() {
   const name = locale === 'si' ? 'සිංහල' : 'தமிழ்'
   usePageMeta({ title: name, path: pathname, index: false })
   return (
-    <section className="wrap band measure">
-      <h1 className="page-title" lang={locale}>
-        {name}
-      </h1>
+    <>
+      <PageHeading title={name} lang={locale} />
+      <section className="wrap band measure" lang={locale}>
       <p>
         This page is not yet available in {name}. You can read it in English, or return to the
         list.
@@ -482,7 +660,8 @@ export function MissingLanguage() {
         <Link to="/en">English home</Link>
         <Link to="/en/notices">Notices</Link>
       </p>
-    </section>
+      </section>
+    </>
   )
 }
 
@@ -490,12 +669,16 @@ export function NotFoundPage() {
   const { pathname } = useLocation()
   usePageMeta({ title: 'This page is not available', path: pathname, index: false })
   return (
-    <div className="wrap band measure">
-      <h1 className="page-title">This page is not available</h1>
-      <p>
-        <Link to="/en">Home</Link>
-      </p>
-    </div>
+    <>
+      <PageHeading eyebrow="Missing" title="This page is not available" />
+      <div className="wrap band measure">
+        <p>
+          <Link className="button-primary" to="/en">
+            Home
+          </Link>
+        </p>
+      </div>
+    </>
   )
 }
 

@@ -124,20 +124,31 @@ Usage rules:
 
 ---
 
-## 3. Still unconfirmed — do not invent these
+## 3. Taken from the previous school website on 28 November 2026
+
+These were copied from http://udunuwarafbmv.sch.lk/ and published in English. Dates, names, and numbers were kept. Only obvious English spelling was corrected. Sinhala and Tamil page versions were not written.
+
+- Founded 15 July 1941 at Athalapitya. Founder: Sir Razik Fareed. Later land from the late A. R. Hamid Labbe.
+- History, founders, and eleven past principals, ending with Mrs. M. A. Fairoza, 2005–2021.
+- Vision and mission, including the mission sentence as published, which stops short.
+- Motto in English and Tamil. Colours: maroon and green. Houses: Shums, Kamar, Noor. The Tamil school song.
+- Current principal named on the management committee: Mrs. H. L. F. Mazeeya. Deputy: Mrs. S. A. S. Ameena, with her existing note. No new principal’s message was written.
+- Crest, flag, and the portrait from the previous principal page.
+- Profile figures: 875 students, 42 teachers, 13 grades, 24 classes, type 1C, examination number 12601, census number 03654.
+- Address Muruthagahamula, telephone 0812 059 288, email fathimabalika03456@gmail.com.
+- Primary and secondary subjects, the building list, uniform rules, and school rules.
+- Academic staff, non-academic staff, and the management committee. Current students’ names were not republished.
+- Scholarship, Ordinary Level, and Advanced Level tables as past records. Three news stories from 2021, dated, and not shown as current headlines.
+
+## 3a. Still unconfirmed — do not invent these
 
 Leave these as `[Pending official confirmation]` until the school supplies them:
 
-- Motto
-- Founding year and school history
-- Vision and mission wording
-- Principal’s message and approved portrait
+- A signed message from the current principal
 - Official Sinhala name and official Tamil name
-- Official contact email, telephone, and address approved for the public site
-- Staff names, roles, and biographies
-- Student counts, exam results, awards, and any other statistics
-- Achievements
-- Official logo/crest file and permission to use it (colours are confirmed; the file is not in the project)
+- Achievements, clubs, sports, gallery albums, current notices, and current events
+- Official logo permission beyond the crest already published on the previous website
+- Student media rules before any new photograph in which a student can be recognised
 - Domain name, legal registrant, and who pays renewal
 - Who at the school is the content owner if the IT staff member is away
 - Who may approve official notices, circulars, and sensitive announcements before publication. This is an organisational choice, not a new software role

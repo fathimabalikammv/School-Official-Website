@@ -14,17 +14,17 @@ Owner, until the school names someone else: the Management IT staff member enter
 | Registered English name | Required | Confirmed as the formal name | CP/Denu/Udunuwara Fathima Balika Muslim Maha Vidyalaya. Use in the footer and profile |
 | Official Sinhala name | Required | Pending official confirmation | Editable. Do not transliterate a guess into the header |
 | Official Tamil name | Required | Pending official confirmation | Editable |
-| Crest or logo file | Required | Missing | Colours are confirmed. File is not in the project |
-| Written permission to use the crest | Required | Pending | Needed before the file is placed in the header |
-| Text lockup until the crest exists | Required for build | **Sample** | The English public name set in maroon. Not a drawn emblem |
-| Motto | Required before that section is public | Pending. Editable | |
-| History and founding year | Required before that page is public | Pending. Editable | |
-| Vision and mission | Required before that page is public | Pending. Editable | |
-| Values, including any Islamic-values wording | Required before that band is public | Pending. Editable | Only approved sentences |
-| Principal’s message | Required before that page is public | Pending | |
-| Principal’s name as printed with the message | Required with the message | Pending | |
-| Principal portrait | Optional | Pending approval | |
-| Welcome subline | Shown with the hero | **Sample**, replace | “Welcome. School notices and information for students, parents, and the public.” |
+| Crest or logo file | Required | Taken from the previous website, 28 November 2026 | `public/school/crest.jpg` |
+| Written permission to use the crest | Required | Published on the previous website | The file is the crest that site already showed |
+| Text lockup until the crest exists | Required for build | Replaced | The crest is used beside the welcome |
+| Motto | Required before that section is public | Taken from the previous website, 28 November 2026 | English and Tamil lines, both kept |
+| History and founding year | Required before that page is public | Taken from the previous website, 28 November 2026 | 15 July 1941 |
+| Vision and mission | Required before that page is public | Taken from the previous website, 28 November 2026 | Mission sentence kept as published |
+| Values, including any Islamic-values wording | Required before that band is public | Pending. Editable | Only the published vision sentence is used |
+| Principal’s message | Required before that page is public | Not supplied | The page names Mrs. H. L. F. Mazeeya and does not add a message |
+| Principal’s name as printed with the message | Required with the message | Taken from the management committee, 28 November 2026 | Mrs. H. L. F. Mazeeya |
+| Principal portrait | Optional | Taken from the previous principal page, 28 November 2026 | `public/school/principal.jpg`. The caption does not assign a name |
+| Welcome subline | Shown with the hero | Taken from the previous homepage, 28 November 2026 | The old welcome paragraph |
 
 ## Photographs
 
@@ -43,9 +43,9 @@ No stock photograph of a different school. No generated crest.
 
 | Item | Need | Status |
 |---|---|---|
-| Public postal address | Required | Pending official confirmation |
-| Public telephone | Required | Pending |
-| Public email | Required | Pending |
+| Public postal address | Required | Taken from the previous website, 28 November 2026. Muruthagahamula |
+| Public telephone | Required | Taken from the previous website, 28 November 2026. 0812 059 288 |
+| Public email | Required | Taken from the previous website header, 28 November 2026. fathimabalika03456@gmail.com |
 | Map location the school is willing to show | Optional | Pending. A live map embed is a privacy choice for a later step |
 | Office hours, if they should be public | Optional | Pending |
 | Sample notices and circulars | Required to make the notices page useful | Pending. Do not publish the sample row in the checklist as if it were a real notice |
@@ -60,7 +60,7 @@ Title: [Sample] Circular title · Date: [Sample] · Language: English · Type: P
 
 | Item | Need | Status |
 |---|---|---|
-| Staff names and roles for a public directory | Required before that directory is public | Pending |
+| Staff names and roles for a public directory | Required before that directory is public | Taken from the previous website, 28 November 2026. Academic staff, non-academic staff, and the management committee. Current students are not listed |
 | Consent to publish each staff name | Required with the directory | Pending |
 | Biographies | Optional | Pending |
 | Student media rules | Required before any identifiable student photo | Pending |

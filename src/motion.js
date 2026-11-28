@@ -18,16 +18,11 @@ export function endSlow() {
   document.documentElement.classList.remove('is-slow')
 }
 
-function bandTargets(band) {
-  return [...band.children].flatMap((el) => {
-    if (el.matches('h1, .page-title, .display')) return []
-    if (el.querySelector('h1, .page-title, .display, .row-link')) {
-      return [...el.children].filter(
-        (child) => !child.matches('h1, .page-title, .display, .row-link') && !child.querySelector('.row-link'),
-      )
-    }
-    return [el]
-  })
+function bandPieces(band) {
+  const cards = [...band.querySelectorAll('.fact-row > p, .statement-grid > article, .path-grid > li, .album-grid > li, .home-columns > div, .principal, .notice-form, .row-link, .empty-block, .sitemap-list > li')]
+  const loose = cards.filter((el) => el.matches('.home-columns > div') || !el.closest('.home-columns'))
+  if (loose.length) return loose
+  return [...band.children].filter((el) => !el.matches('h1, .page-title, .display'))
 }
 
 export async function playMotion(root) {
@@ -40,32 +35,22 @@ export async function playMotion(root) {
   const { gsap } = await import('gsap')
   const { ScrollTrigger } = await import('gsap/ScrollTrigger')
   gsap.registerPlugin(ScrollTrigger)
-  const desk = window.matchMedia('(min-width: 1100px)').matches
   const ctx = gsap.context(() => {
-    const photo = root.querySelector('.photo-frame')
-    if (photo && desk) {
-      gsap.to(photo, { opacity: 1, y: 0, duration: 0.4, ease: 'power2.out' })
-    }
-    root.querySelectorAll('.hero-copy > *:not(h1):not(.display)').forEach((el) => {
-      gsap.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.18, ease: 'power2.out' })
-    })
     root.querySelectorAll('.band').forEach((band) => {
-      const targets = bandTargets(band)
+      const targets = bandPieces(band)
       if (!targets.length) return
-      const timeline = gsap.timeline({
-        scrollTrigger: { trigger: band, start: 'top 92%', once: true },
-      })
-      timeline.fromTo(
+      gsap.fromTo(
         targets,
-        { opacity: 0 },
-        { opacity: 1, duration: 0.18, ease: 'power2.out', immediateRender: false },
-        0,
-      )
-      timeline.fromTo(
-        targets,
-        { y: 12 },
-        { y: 0, duration: 0.4, ease: 'power2.out', immediateRender: false },
-        0,
+        { y: 36, autoAlpha: 0 },
+        {
+          y: 0,
+          autoAlpha: 1,
+          duration: 0.85,
+          stagger: 0.08,
+          ease: 'power3.out',
+          immediateRender: false,
+          scrollTrigger: { trigger: band, start: 'top 88%', once: true },
+        },
       )
     })
     root.querySelectorAll('[data-count]').forEach((el) => {
@@ -75,8 +60,9 @@ export async function playMotion(root) {
       const proxy = { n: 0 }
       gsap.to(proxy, {
         n: target,
-        duration: 0.4,
+        duration: 1.5,
         ease: 'power2.out',
+        scrollTrigger: { trigger: el, start: 'top 90%', once: true },
         onUpdate: () => {
           el.textContent = String(Math.round(proxy.n))
         },
@@ -86,5 +72,6 @@ export async function playMotion(root) {
       })
     })
   }, root)
+  requestAnimationFrame(() => ScrollTrigger.refresh())
   return () => ctx.revert()
 }
