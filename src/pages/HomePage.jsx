@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { CardPlaceholder, HeroSlider, LinePlaceholder } from '../components/PublicChrome.jsx'
 import { SectionHeading } from '../components/Shell.jsx'
 import { homeContent } from '../content.js'
 import { isLive } from '../env.js'
-import { pagePhotos } from '../photos.js'
+import { bannerFor } from '../photos.js'
 import { contactLines, dashRows, formatDate } from '../present.js'
-import { PUBLIC_NAME, collections } from '../site.js'
+import { collections } from '../site.js'
 import { MissingLanguage } from './Pages.jsx'
 
 function EventDateBadge({ dateStr }) {
@@ -48,68 +49,46 @@ export function HomePage() {
     }
   }, [live, locale])
 
-  if (!data) {
+  const pending = data === null
+  const about = data?.about || null
+  const vision = data?.vision || null
+  const notices = data?.notices || []
+  const news = data?.news || []
+  const events = data?.events || []
+  const gallery = data?.gallery || []
+  const downloads = data?.downloads || []
+  const facts = data?.facts || []
+  const motto = data?.identity?.summary || ''
+  const achievements = dashRows(data?.achievements?.body).filter((row) => /^\d{4}$/.test(row.lead))
+  const contact = contactLines(data?.contact?.body)
+  const empty = !about && !notices.length && !news.length && !events.length && !facts.length
+  const mission = vision?.body || ''
+  const campus = pending ? bannerFor('about') : photo(about, 1) || photo(about, 0) || bannerFor('about')
+  const academicsPhoto = pending ? bannerFor('academics') : photo(data?.academics, 0) || bannerFor('academics')
+  const lifePhoto = pending ? bannerFor('student-life') : photo(data?.studentLife, 0) || bannerFor('student-life')
+  const ogaPhoto = photo(data?.oga, 0)
+
+  if (!pending && locale !== 'en' && empty) {
     return (
-      <div className="wrap band">
-        <h1 className="display">{PUBLIC_NAME}</h1>
-        <p>Loading.</p>
-      </div>
+      <>
+        <HeroSlider locale={locale} />
+        <MissingLanguage />
+      </>
     )
   }
 
-  const about = data.about || null
-  const vision = data.vision || null
-  const notices = data.notices || []
-  const news = data.news || []
-  const events = data.events || []
-  const gallery = data.gallery || []
-  const downloads = data.downloads || []
-  const facts = data.facts || []
-  const motto = data.identity?.summary || ''
-  const achievements = dashRows(data.achievements?.body).filter((row) => /^\d{4}$/.test(row.lead))
-  const contact = contactLines(data.contact?.body)
-  const empty = !about && !notices.length && !news.length && !events.length && !facts.length
-  if (locale !== 'en' && empty) return <MissingLanguage />
-
-  const hero = photo(data.about, 0) || pagePhotos('landing')[0]
-  const campus = photo(data.about, 1) || pagePhotos('about')[0]
-  const academicsPhoto = photo(data.academics, 0)
-  const lifePhoto = photo(data.studentLife, 0)
-  const ogaPhoto = photo(data.oga, 0)
-  const mission = data.vision?.body || ''
-
   return (
     <>
-      <section className="hero-full" aria-label="Welcome">
-        <div
-          className="hero-bg"
-          style={
-            hero
-              ? { backgroundImage: `url(${hero.url})`, backgroundPosition: 'center 22%' }
-              : undefined
-          }
-        >
-          <div className="hero-overlay" />
-        </div>
-        <div className="hero-content wrap">
-          <p className="eyebrow hero-eyebrow">Welcome to</p>
-          <h1 className="display hero-title">{PUBLIC_NAME}</h1>
-          <p className="lead hero-lead">{about?.summary || ''}</p>
-          <div className="hero-actions">
-            <Link className="button-primary hero-btn" to={`/${locale}/notices`}>
-              Read Notices
-            </Link>
-            <Link className="button-outline hero-btn" to={`/${locale}/about`}>
-              About Our School
-            </Link>
+      <HeroSlider locale={locale} />
+
+      {pending ? (
+        <div className="notice-strip" aria-busy="true">
+          <div className="wrap notice-strip-inner">
+            <span className="notice-strip-label">Latest Notice</span>
+            <span className="ph-line notice-ph" />
           </div>
         </div>
-        <div className="hero-scroll" aria-hidden="true">
-          <span className="scroll-line" />
-        </div>
-      </section>
-
-      {notices[0] ? (
+      ) : notices[0] ? (
         <div className="notice-strip">
           <div className="wrap notice-strip-inner">
             <span className="notice-strip-label">Latest Notice</span>
@@ -124,7 +103,20 @@ export function HomePage() {
         </div>
       ) : null}
 
-      {facts.length ? (
+      {pending ? (
+        <section className="band stats-band" aria-label="School highlights" aria-busy="true">
+          <div className="wrap">
+            <div className="stats-grid">
+              {Array.from({ length: 4 }, (_, index) => (
+                <div className="stat-card ph-stat" key={index}>
+                  <span className="ph-line ph-line-short" />
+                  <span className="ph-line" />
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      ) : facts.length ? (
         <section className="band stats-band" aria-label="School highlights">
           <div className="wrap">
             <div className="stats-grid">
@@ -141,20 +133,29 @@ export function HomePage() {
         </section>
       ) : null}
 
-      {about ? (
-        <section className="band">
+      {pending || about ? (
+        <section className="band" aria-busy={pending || undefined}>
           <div className="wrap two-col">
             <div className="two-col-text">
-              <SectionHeading eyebrow="The School" title={about.title || 'Welcome'} />
-              {about.summary ? <p className="lead">{about.summary}</p> : null}
-              {motto ? <p>Our motto, “{motto}”, is published on the school identity page.</p> : null}
-              <Link className="quiet" to={`/${locale}/about`}>
-                Learn more about us
-              </Link>
+              {pending ? (
+                <>
+                  <SectionHeading eyebrow="The School" title="Welcome" />
+                  <LinePlaceholder lines={4} />
+                </>
+              ) : (
+                <>
+                  <SectionHeading eyebrow="The School" title={about.title || 'Welcome'} />
+                  {about.summary ? <p className="lead">{about.summary}</p> : null}
+                  {motto ? <p>Our motto, “{motto}”, is published on the school identity page.</p> : null}
+                  <Link className="quiet" to={`/${locale}/about`}>
+                    Learn more about us
+                  </Link>
+                </>
+              )}
             </div>
             {campus ? (
               <div className="two-col-image">
-                <img src={campus.url} alt={campus.alt || ''} loading="lazy" />
+                <img src={campus.url} alt={campus.alt || ''} />
                 <div className="image-accent" aria-hidden="true" />
               </div>
             ) : null}
@@ -162,7 +163,23 @@ export function HomePage() {
         </section>
       ) : null}
 
-      {vision?.summary || mission ? (
+      {pending ? (
+        <section className="band vm-band" aria-busy="true">
+          <div className="wrap">
+            <SectionHeading eyebrow="Our Direction" title="Vision and Mission" />
+            <div className="vm-grid">
+              <div className="vm-card">
+                <h3>Our Vision</h3>
+                <LinePlaceholder lines={3} />
+              </div>
+              <div className="vm-card">
+                <h3>Our Mission</h3>
+                <LinePlaceholder lines={3} />
+              </div>
+            </div>
+          </div>
+        </section>
+      ) : vision?.summary || mission ? (
         <section className="band vm-band">
           <div className="wrap">
             <SectionHeading eyebrow="Our Direction" title="Vision and Mission" />
@@ -184,11 +201,23 @@ export function HomePage() {
         </section>
       ) : null}
 
-      <section className="band">
+      <section className="band" aria-busy={pending || undefined}>
         <div className="wrap">
           <SectionHeading eyebrow="Latest" title="News & Notices" />
-          <div className="news-grid">
-            {news.length ? (
+          {pending ? (
+            <div className="news-grid">
+              <div className="news-col">
+                <h3 className="col-heading">Latest News</h3>
+                <CardPlaceholder count={2} />
+              </div>
+              <div className="news-col">
+                <h3 className="col-heading">Official Notices</h3>
+                <LinePlaceholder lines={5} />
+              </div>
+            </div>
+          ) : (
+            <div className="news-grid">
+              {news.length ? (
                 <div className="news-col">
                   <h3 className="col-heading">Latest News</h3>
                   {news.map((item) => (
@@ -251,65 +280,73 @@ export function HomePage() {
                 </div>
               )}
             </div>
-          </div>
-        </section>
+          )}
+        </div>
+      </section>
 
-      {events.length ? (
-        <section className="band events-band">
-          <div className="wrap">
-            <SectionHeading eyebrow="Coming Up" title="Upcoming Events" />
-            <div className="events-grid">
-              {events.map((event) => (
-                <Link className="event-card" key={event.id} to={`/${locale}/events/${event.slug}`}>
-                  <div className="event-card-img">
-                    {shot(event)?.url ? <img src={shot(event).url} alt="" loading="lazy" /> : null}
-                    <EventDateBadge dateStr={event.content_items?.starts_at || event.when} />
-                  </div>
-                  <div className="event-card-body">
-                    <strong>{event.title}</strong>
-                    {event.venue ? <span className="meta">{event.venue}</span> : null}
-                    {event.summary ? <p className="event-desc">{event.summary}</p> : null}
-                  </div>
+      <section className="band events-band" aria-busy={pending || undefined}>
+        <div className="wrap">
+          <SectionHeading eyebrow="Coming Up" title="Upcoming Events" />
+          {pending ? (
+            <CardPlaceholder count={3} />
+          ) : events.length ? (
+            <>
+              <div className="events-grid">
+                {events.map((event) => (
+                  <Link className="event-card" key={event.id} to={`/${locale}/events/${event.slug}`}>
+                    <div className="event-card-img">
+                      {shot(event)?.url ? <img src={shot(event).url} alt="" loading="lazy" /> : null}
+                      <EventDateBadge dateStr={event.content_items?.starts_at || event.when} />
+                    </div>
+                    <div className="event-card-body">
+                      <strong>{event.title}</strong>
+                      {event.venue ? <span className="meta">{event.venue}</span> : null}
+                      {event.summary ? <p className="event-desc">{event.summary}</p> : null}
+                    </div>
+                  </Link>
+                ))}
+              </div>
+              <div className="see-all-center">
+                <Link className="button-outline dark" to={`/${locale}/events`}>
+                  View all events
                 </Link>
-              ))}
-            </div>
-            <div className="see-all-center">
-              <Link className="button-outline" to={`/${locale}/events`}>
-                View all events
-              </Link>
-            </div>
-          </div>
-        </section>
-      ) : (
-        <section className="band events-band">
-          <div className="wrap">
-            <SectionHeading eyebrow="Coming Up" title="Upcoming Events" />
+              </div>
+            </>
+          ) : (
             <p className="empty-block">
               <strong>{collections.events.empty}</strong>
             </p>
-          </div>
-        </section>
-      )}
+          )}
+        </div>
+      </section>
 
-      <section className="band">
+      <section className="band" aria-busy={pending || undefined}>
         <div className="wrap">
           <SectionHeading eyebrow="Explore" title="Academics & Student Life" />
           <div className="split split-cards">
             <div className="path-card">
-              {academicsPhoto ? <img src={academicsPhoto.url} alt="" loading="lazy" /> : null}
+              {academicsPhoto ? <img src={academicsPhoto.url} alt="" /> : null}
               <div className="path-card-body">
                 <h3>Academics</h3>
-                <p>{data.academics?.summary || 'Grades, mediums, and examinations.'}</p>
+                {pending ? (
+                  <LinePlaceholder lines={2} />
+                ) : (
+                  <p>{data.academics?.summary || 'Grades, mediums, and examinations.'}</p>
+                )}
                 <Link className="quiet" to={`/${locale}/academics`}>
                   Explore academics →
                 </Link>
               </div>
             </div>
             <div className="path-card">
-              {lifePhoto ? <img src={lifePhoto.url} alt="" loading="lazy" /> : null}
+              {lifePhoto ? <img src={lifePhoto.url} alt="" /> : null}
               <div className="path-card-body">
                 <h3>Student Life</h3>
-                <p>{data.studentLife?.summary || 'Sports, clubs, and school activities.'}</p>
+                {pending ? (
+                  <LinePlaceholder lines={2} />
+                ) : (
+                  <p>{data.studentLife?.summary || 'Sports, clubs, and school activities.'}</p>
+                )}
                 <Link className="quiet" to={`/${locale}/student-life`}>
                   Discover student life →
                 </Link>
@@ -319,7 +356,7 @@ export function HomePage() {
         </div>
       </section>
 
-      {achievements.length ? (
+      {!pending && achievements.length ? (
         <section className="band achievements-band">
           <div className="wrap">
             <SectionHeading eyebrow="Excellence" title="Our Achievements" />
@@ -339,7 +376,14 @@ export function HomePage() {
         </section>
       ) : null}
 
-      {gallery.length ? (
+      {pending ? (
+        <section className="band gallery-band" aria-busy="true">
+          <div className="wrap">
+            <SectionHeading eyebrow="Moments" title="Gallery" />
+            <CardPlaceholder count={4} />
+          </div>
+        </section>
+      ) : gallery.length ? (
         <section className="band gallery-band">
           <div className="wrap">
             <SectionHeading eyebrow="Moments" title="Gallery" />
@@ -355,7 +399,7 @@ export function HomePage() {
               ))}
             </div>
             <div className="see-all-center">
-              <Link className="button-outline" to={`/${locale}/gallery`}>
+              <Link className="button-outline dark" to={`/${locale}/gallery`}>
                 Browse gallery
               </Link>
             </div>
@@ -363,7 +407,7 @@ export function HomePage() {
         </section>
       ) : null}
 
-      {downloads.length ? (
+      {!pending && downloads.length ? (
         <section className="band">
           <div className="wrap measure-wide">
             <SectionHeading eyebrow="Resources" title="Downloads" />
@@ -390,7 +434,7 @@ export function HomePage() {
         </section>
       ) : null}
 
-      {data.oga?.summary || data.oga?.body ? (
+      {!pending && (data.oga?.summary || data.oga?.body) ? (
         <section className="band oga-band">
           <div className="wrap two-col">
             {ogaPhoto ? (
@@ -410,19 +454,18 @@ export function HomePage() {
         </section>
       ) : null}
 
-      <section className="band contact-cta-band">
-        <div className="wrap measure center-text">
-          <SectionHeading eyebrow="Get in Touch" title="Contact the School" />
-          {contact.address ? <p className="lead">{contact.address}</p> : null}
-          {contact.phone || contact.email ? (
-            <p className="contact-info-line">{[contact.phone, contact.email].filter(Boolean).join(' · ')}</p>
-          ) : null}
-          {contact.hours ? <p>{contact.hours}</p> : null}
-          <div className="see-all-center">
-            <Link className="button-primary" to={`/${locale}/contact`}>
-              Send a message
-            </Link>
-          </div>
+      <section className="band contact-strip" aria-busy={pending || undefined}>
+        <div className="wrap contact-strip-inner">
+          {pending ? (
+            <LinePlaceholder lines={1} />
+          ) : (
+            <p className="contact-strip-text">
+              {[contact.address, contact.phone].filter(Boolean).join(' · ') || 'Contact the school'}
+            </p>
+          )}
+          <Link className="button-primary" to={`/${locale}/contact`}>
+            Send a message
+          </Link>
         </div>
       </section>
     </>

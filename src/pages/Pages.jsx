@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
-import { SectionHeading } from '../components/Shell.jsx'
+import { LinePlaceholder, ListPlaceholder, PageBanner } from '../components/PublicChrome.jsx'
 import { pagePhotos } from '../photos.js'
 import { contentBlocks, formatDate, paragraphs } from '../present.js'
 import { formatBytes, languageLabel, publicHref, publishedItem, publishedList, publishedPage, searchContent, sendInquiry, slotByPublicPath } from '../content.js'
@@ -8,16 +8,18 @@ import { usePageMeta } from '../meta.js'
 import { isLive } from '../env.js'
 import { PENDING, collections, pageByPath, textPages } from '../site.js'
 
-function PageHeading({ eyebrow, title, lang }) {
-  return (
-    <header className="wrap band page-heading">
-      {eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}
-      <h1 className="page-title" lang={lang}>
-        {title}
-      </h1>
-      <hr className="gold-rule" aria-hidden="true" />
-    </header>
-  )
+function PageHeading({ eyebrow, title, lang, section = 'about' }) {
+  return <PageBanner section={section} eyebrow={eyebrow} title={title} lang={lang} />
+}
+
+function listKind(kind) {
+  if (kind === 'gallery' || kind === 'events' || kind === 'past' || kind === 'news') return 'cards'
+  return 'rows'
+}
+
+function collectionSection(kind) {
+  if (kind === 'calendar' || kind === 'past') return 'events'
+  return kind
 }
 
 function Line({ line }) {
@@ -98,43 +100,59 @@ export function TextPage() {
     }
   }, [locale, slot])
 
+  const section = path.split('/')[0] || 'about'
+
   if (!resolved) {
     return (
-      <div className="wrap band">
-        <h1 className="page-title">This page is not available</h1>
-        <p>
-          <Link to={`/${locale}`}>Home</Link>
-        </p>
-      </div>
+      <>
+        <PageHeading title="This page is not available" section={section} />
+        <div className="wrap band">
+          <p>
+            <Link to={`/${locale}`}>Home</Link>
+          </p>
+        </div>
+      </>
     )
   }
 
+  const heading = (
+    <PageHeading
+      eyebrow={resolved.group}
+      title={result?.row?.title || resolved.title}
+      section={section}
+    />
+  )
+
   if (result === null) {
     return (
-      <article className="wrap band measure">
-        <h1 className="page-title">{resolved.title}</h1>
-        <p>Loading.</p>
-      </article>
+      <>
+        {heading}
+        <article className="wrap band measure" aria-busy="true">
+          <LinePlaceholder />
+        </article>
+      </>
     )
   }
 
   if (!result.live) {
     return (
-      <article className="wrap band measure">
-        <p className="eyebrow">{resolved.group}</p>
-        <h1 className="page-title">{resolved.title}</h1>
-        <hr className="gold-rule" aria-hidden="true" />
-        <p className="pending">{PENDING}</p>
-      </article>
+      <>
+        {heading}
+        <article className="wrap band measure">
+          <p className="pending">{PENDING}</p>
+        </article>
+      </>
     )
   }
 
   if (result.error) {
     return (
-      <div className="wrap band measure">
-        <h1 className="page-title">{resolved.title}</h1>
-        <p>This page could not be loaded.</p>
-      </div>
+      <>
+        {heading}
+        <div className="wrap band measure">
+          <p>This page could not be loaded.</p>
+        </div>
+      </>
     )
   }
 
@@ -142,10 +160,12 @@ export function TextPage() {
   if (!page) {
     if (locale !== 'en') return <MissingLanguage />
     return (
-      <article className="wrap band measure">
-        <h1 className="page-title">{resolved.title}</h1>
-        <p>This page has not been published.</p>
-      </article>
+      <>
+        {heading}
+        <article className="wrap band measure">
+          <p>This page has not been published.</p>
+        </article>
+      </>
     )
   }
 
@@ -154,7 +174,7 @@ export function TextPage() {
 
   return (
     <>
-      <PageHeading eyebrow={resolved.group} title={page.title} />
+      {heading}
       <article className="wrap band measure-wide" lang={slot?.slug === 'song' ? 'ta' : locale}>
         {page.summary ? <p className="lead">{page.summary}</p> : null}
         {pictures.map((asset) => (
@@ -300,39 +320,48 @@ export function CollectionPage({ kind }) {
     }
   }, [locale, kind])
 
+  const section = collectionSection(kind)
+  const heading = <PageHeading title={info.title} section={section} />
+
   if (result === null) {
     return (
-      <section className="wrap band">
-        <SectionHeading title={info.title} />
-        <p>Loading.</p>
-      </section>
+      <>
+        {heading}
+        <section className="wrap band" aria-busy="true">
+          <ListPlaceholder kind={listKind(kind)} />
+        </section>
+      </>
     )
   }
 
   if (!result.live) {
     return (
-      <section className="wrap band">
-        <SectionHeading title={info.title} />
-        <p className="empty-block">
-          <strong>{info.empty}</strong>
-          {kind === 'notices' ? (
-            <span className="meta">
-              <Link to={`/${locale}/archive`}>Archive</Link>
-              {' · '}
-              <Link to={`/${locale}/contact`}>Contact</Link>
-            </span>
-          ) : null}
-        </p>
-      </section>
+      <>
+        {heading}
+        <section className="wrap band">
+          <p className="empty-block">
+            <strong>{info.empty}</strong>
+            {kind === 'notices' ? (
+              <span className="meta">
+                <Link to={`/${locale}/archive`}>Archive</Link>
+                {' · '}
+                <Link to={`/${locale}/contact`}>Contact</Link>
+              </span>
+            ) : null}
+          </p>
+        </section>
+      </>
     )
   }
 
   if (result.error) {
     return (
-      <section className="wrap band">
-        <SectionHeading title={info.title} />
-        <p>This list could not be loaded.</p>
-      </section>
+      <>
+        {heading}
+        <section className="wrap band">
+          <p>This list could not be loaded.</p>
+        </section>
+      </>
     )
   }
 
@@ -340,12 +369,14 @@ export function CollectionPage({ kind }) {
   if (!rows.length) {
     if (locale !== 'en') return <MissingLanguage />
     return (
-      <section className="wrap band">
-        <SectionHeading title={info.title} />
-        <p className="empty-block">
-          <strong>{info.empty}</strong>
-        </p>
-      </section>
+      <>
+        {heading}
+        <section className="wrap band">
+          <p className="empty-block">
+            <strong>{info.empty}</strong>
+          </p>
+        </section>
+      </>
     )
   }
 
@@ -353,7 +384,7 @@ export function CollectionPage({ kind }) {
 
   return (
     <>
-      <PageHeading title={info.title} />
+      {heading}
       <section className={kind === 'gallery' || kind === 'events' || kind === 'past' ? 'wrap band' : 'wrap band measure-wide'}>
         <CollectionList kind={kind} locale={locale} type={type} rows={rows} />
       </section>
@@ -388,33 +419,44 @@ export function ItemPage({ type, label }) {
     }
   }, [locale, type, slug])
 
+  const section = { news: 'news', notice: 'notices', download: 'downloads', event: 'events', gallery: 'gallery' }[type] || 'news'
+  const headingTitle = result?.row?.title || label.charAt(0).toUpperCase() + label.slice(1)
+  const heading = <PageHeading title={headingTitle} section={section} />
+
   if (result === null) {
     return (
-      <div className="wrap band measure">
-        <p>Loading.</p>
-      </div>
+      <>
+        {heading}
+        <article className="wrap band measure" aria-busy="true">
+          <LinePlaceholder />
+        </article>
+      </>
     )
   }
 
   if (result.error) {
     return (
-      <div className="wrap band measure">
-        <h1 className="page-title">This {label} is not available</h1>
-        <p>This page could not be loaded.</p>
-      </div>
+      <>
+        <PageHeading title={`This ${label} is not available`} section={section} />
+        <div className="wrap band measure">
+          <p>This page could not be loaded.</p>
+        </div>
+      </>
     )
   }
 
   if (!result.live || !result.row) {
     if (result.live && locale !== 'en') return <MissingLanguage />
     return (
-      <div className="wrap band measure">
-        <h1 className="page-title">This {label} is not available</h1>
-        <p>Nothing has been published at this address.</p>
-        <p>
-          <Link to={`/${locale}`}>Home</Link>
-        </p>
-      </div>
+      <>
+        <PageHeading title={`This ${label} is not available`} section={section} />
+        <div className="wrap band measure">
+          <p>Nothing has been published at this address.</p>
+          <p>
+            <Link to={`/${locale}`}>Home</Link>
+          </p>
+        </div>
+      </>
     )
   }
 
@@ -422,7 +464,7 @@ export function ItemPage({ type, label }) {
   const pictures = (result.assets || []).filter((asset) => asset.mime_type !== 'application/pdf' && asset.url)
   return (
     <>
-      <PageHeading title={result.row.title} />
+      {heading}
       <article className="wrap band measure-wide" lang={locale}>
       {item?.notice_number ? <p className="meta">Notice {item.notice_number}</p> : null}
       {result.row.venue ? <p className="meta">{result.row.venue}</p> : null}
@@ -490,24 +532,25 @@ export function ContactPage() {
     setSent(result.error ? 'The message could not be sent.' : 'The message was sent.')
   }
 
-  if (live && !loaded) {
-    return (
-      <article className="wrap band measure">
-        <h1 className="page-title">Contact</h1>
-        <p>Loading.</p>
-      </article>
-    )
-  }
-
-  if (live && locale !== 'en' && !page) return <MissingLanguage />
+  if (live && locale !== 'en' && loaded && !page) return <MissingLanguage />
 
   const contactBody = page?.body || ''
 
   return (
     <>
-      <PageHeading eyebrow="Visit" title={page?.title || 'Contact'} />
+      <PageHeading eyebrow="Visit" title={page?.title || 'Contact'} section="contact" />
       <article className="wrap band measure">
-      {contactBody ? <p className="prose">{contactBody}</p> : live ? <p>This page has not been published.</p> : <p className="pending">{PENDING}</p>}
+      {live && !loaded ? (
+        <div aria-busy="true">
+          <LinePlaceholder lines={3} />
+        </div>
+      ) : contactBody ? (
+        <p className="prose">{contactBody}</p>
+      ) : live ? (
+        <p>This page has not been published.</p>
+      ) : (
+        <p className="pending">{PENDING}</p>
+      )}
       {page?.body || locale === 'en' ? null : <p>The address, telephone, and email have not been approved for this site.</p>}
       <form className="notice-form" onSubmit={onSubmit}>
         {live ? null : <p>This form is not connected yet. Nothing you type will be sent or stored.</p>}
@@ -561,8 +604,14 @@ export function SearchPage() {
 
   return (
     <>
-      <PageHeading eyebrow="Find" title="Search" />
+      <PageHeading eyebrow="Find" title="Search" section="search" />
       <section className="wrap band">
+      {live && q && remote === null ? (
+        <div aria-busy="true">
+          <LinePlaceholder lines={5} />
+        </div>
+      ) : (
+      <>
       <p className="search-count">{q ? `${count} result${count === 1 ? '' : 's'}` : 'Enter a word to search.'}</p>
       {live
         ? rows.map((row) => {
@@ -583,6 +632,8 @@ export function SearchPage() {
               <span className="meta">Page · English</span>
             </Link>
           ))}
+      </>
+      )}
       </section>
     </>
   )
@@ -592,7 +643,7 @@ export function SitemapPage() {
   const { locale } = useParams()
   return (
     <>
-      <PageHeading eyebrow="Index" title="Sitemap" />
+      <PageHeading eyebrow="Index" title="Sitemap" section="sitemap" />
       <section className="wrap band">
       <ul className="sitemap-list">
         <li>
@@ -646,7 +697,7 @@ export function MissingLanguage() {
   usePageMeta({ title: name, path: pathname, index: false })
   return (
     <>
-      <PageHeading title={name} lang={locale} />
+      <PageHeading title={name} lang={locale} section="about" />
       <section className="wrap band measure" lang={locale}>
       <p>
         This page is not yet available in {name}. You can read it in English, or return to the
@@ -670,7 +721,7 @@ export function NotFoundPage() {
   usePageMeta({ title: 'This page is not available', path: pathname, index: false })
   return (
     <>
-      <PageHeading eyebrow="Missing" title="This page is not available" />
+      <PageHeading eyebrow="Missing" title="This page is not available" section="about" />
       <div className="wrap band measure">
         <p>
           <Link className="button-primary" to="/en">

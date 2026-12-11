@@ -1,4 +1,7 @@
-import { useId } from 'react'
+import { useEffect, useId, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { heroSlides, bannerFor } from '../photos.js'
+import { PUBLIC_NAME } from '../site.js'
 
 export function SchoolMark() {
   return (
@@ -134,4 +137,128 @@ export function PageIntro({ eyebrow, title, sample, lang }) {
       </div>
     </header>
   )
+}
+
+function useReducedMotion() {
+  const [reduce, setReduce] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  )
+
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const onChange = () => setReduce(media.matches)
+    media.addEventListener('change', onChange)
+    return () => media.removeEventListener('change', onChange)
+  }, [])
+
+  return reduce
+}
+
+export function HeroSlider({ locale }) {
+  const reduce = useReducedMotion()
+  const [index, setIndex] = useState(0)
+  const [paused, setPaused] = useState(false)
+  const slide = heroSlides[index] || heroSlides[0]
+
+  useEffect(() => {
+    if (reduce || paused) return undefined
+    const timer = window.setInterval(() => {
+      setIndex((current) => (current + 1) % heroSlides.length)
+    }, 6500)
+    return () => window.clearInterval(timer)
+  }, [paused, reduce])
+
+  return (
+    <section
+      className="hero-slider"
+      aria-roledescription="carousel"
+      aria-label="Welcome"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false)
+      }}
+    >
+      {heroSlides.map((item, itemIndex) => (
+        <div
+          className={itemIndex === index ? 'hero-slide is-active' : 'hero-slide'}
+          key={item.url}
+          aria-hidden={itemIndex !== index}
+        >
+          <img src={item.url} alt="" />
+        </div>
+      ))}
+      <div className="hero-overlay" />
+      <div className="hero-content wrap">
+        <p className="eyebrow hero-eyebrow">Welcome to</p>
+        <h1 className="display hero-title">{PUBLIC_NAME}</h1>
+        <p className="hero-caption">{slide.caption}</p>
+        <div className="hero-actions">
+          <Link className="button-primary hero-btn" to={`/${locale}/notices`}>
+            Read Notices
+          </Link>
+          <Link className="button-outline hero-btn" to={`/${locale}/about`}>
+            About Our School
+          </Link>
+        </div>
+      </div>
+      <div className="hero-dots">
+        {heroSlides.map((item, itemIndex) => (
+          <button
+            key={item.url}
+            type="button"
+            aria-label={item.caption}
+            aria-current={itemIndex === index ? 'true' : undefined}
+            onClick={() => setIndex(itemIndex)}
+          />
+        ))}
+      </div>
+    </section>
+  )
+}
+
+export function PageBanner({ section = 'about', eyebrow, title, lang }) {
+  const banner = bannerFor(section)
+  return (
+    <header className="page-banner">
+      <img src={banner.url} alt="" />
+      <div className="page-banner-shade" />
+      <div className="wrap page-banner-text">
+        {eyebrow ? <p className="page-kicker">{eyebrow}</p> : null}
+        <h1 className="page-title" lang={lang}>
+          {title}
+        </h1>
+      </div>
+    </header>
+  )
+}
+
+export function LinePlaceholder({ lines = 4 }) {
+  return (
+    <div className="ph-block" aria-hidden="true">
+      {Array.from({ length: lines }, (_, index) => (
+        <span className={index === lines - 1 ? 'ph-line ph-line-short' : 'ph-line'} key={index} />
+      ))}
+    </div>
+  )
+}
+
+export function CardPlaceholder({ count = 3 }) {
+  return (
+    <div className="ph-cards" aria-hidden="true">
+      {Array.from({ length: count }, (_, index) => (
+        <div className="ph-card" key={index}>
+          <span className="ph-media" />
+          <span className="ph-line" />
+          <span className="ph-line ph-line-short" />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export function ListPlaceholder({ kind = 'cards' }) {
+  if (kind === 'rows') return <LinePlaceholder lines={6} />
+  return <CardPlaceholder count={kind === 'gallery' ? 3 : 3} />
 }

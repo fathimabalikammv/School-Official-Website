@@ -19,10 +19,14 @@ export function endSlow() {
 }
 
 function bandPieces(band) {
-  const cards = [...band.querySelectorAll('.fact-row > p, .statement-grid > article, .path-grid > li, .album-grid > li, .home-columns > div, .principal, .notice-form, .row-link, .empty-block, .sitemap-list > li')]
+  const cards = [
+    ...band.querySelectorAll(
+      '.stat-card, .news-card, .notice-row-card, .event-card, .path-card, .gallery-tile, .gallery-tile-lg, .vm-card, .download-row, .achievement-item, .notice-card, .news-card-lg, .calendar-row, .row-link, .fact-row > p, .statement-grid > article, .path-grid > li, .album-grid > li, .home-columns > div, .principal, .notice-form, .empty-block, .sitemap-list > li',
+    ),
+  ]
   const loose = cards.filter((el) => el.matches('.home-columns > div') || !el.closest('.home-columns'))
   if (loose.length) return loose
-  return [...band.children].filter((el) => !el.matches('h1, .page-title, .display'))
+  return [...band.children].filter((el) => !el.matches('h1, .page-title, .display, .ph-block, .ph-cards'))
 }
 
 export async function playMotion(root) {
@@ -41,13 +45,13 @@ export async function playMotion(root) {
       if (!targets.length) return
       gsap.fromTo(
         targets,
-        { y: 36, autoAlpha: 0 },
+        { y: 16, autoAlpha: 0 },
         {
           y: 0,
           autoAlpha: 1,
-          duration: 0.85,
-          stagger: 0.08,
-          ease: 'power3.out',
+          duration: 0.55,
+          stagger: 0.05,
+          ease: 'power2.out',
           immediateRender: false,
           scrollTrigger: { trigger: band, start: 'top 88%', once: true },
         },
@@ -60,7 +64,7 @@ export async function playMotion(root) {
       const proxy = { n: 0 }
       gsap.to(proxy, {
         n: target,
-        duration: 1.5,
+        duration: 0.9,
         ease: 'power2.out',
         scrollTrigger: { trigger: el, start: 'top 90%', once: true },
         onUpdate: () => {
@@ -72,6 +76,17 @@ export async function playMotion(root) {
       })
     })
   }, root)
-  requestAnimationFrame(() => ScrollTrigger.refresh())
+  requestAnimationFrame(() => {
+    ScrollTrigger.clearScrollMemory('manual')
+    ScrollTrigger.refresh()
+    const scrolling = document.scrollingElement || document.documentElement
+    const previous = scrolling.style.scrollBehavior
+    scrolling.style.scrollBehavior = 'auto'
+    if (!window.location.hash) {
+      scrolling.scrollTop = 0
+      window.scrollTo(0, 0)
+    }
+    scrolling.style.scrollBehavior = previous
+  })
   return () => ctx.revert()
 }
